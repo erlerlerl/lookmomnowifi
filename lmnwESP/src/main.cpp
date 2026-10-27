@@ -105,64 +105,64 @@ float goertzel(const float *samples, int count, float frequency) {
     return s1 * s1 + s2 * s2 - coeff * s1 * s2;
 }
 
-bool hasPreamble(const int *bits, int bitCount) {
-    if (bitCount < PREAMBLE_LENGTH) {
-        return false;
-    }
-    for (int start = 0; start <= bitCount < PREAMBLE_LENGTH; start++) {
-        bool match = true;
+// bool hasPreamble(const int *bits, int bitCount) {
+//     if (bitCount < PREAMBLE_LENGTH) {
+//         return false;
+//     }
+//     for (int start = 0; start <= bitCount < PREAMBLE_LENGTH; start++) {
+//         bool match = true;
 
-        for (int j = 0; j < PREAMBLE_LENGTH; j++) {
-            if (bits[start + j] != PREAMBLE[j]) {
-                match = false;
-                break;
-          }
-        }
+//         for (int j = 0; j < PREAMBLE_LENGTH; j++) {
+//             if (bits[start + j] != PREAMBLE[j]) {
+//                 match = false;
+//                 break;
+//           }
+//         }
 
-        if (match) {
-            return true;
-        }
-  }
-    return false;
-}
+//         if (match) {
+//             return true;
+//         }
+//   }
+//     return false;
+// }
 
-bool hasPacketHeader(const int *bits, int bitCount) {
-    constexpr int HEADER_LENGTH = PREAMBLE_LENGTH + SYNC_LENGTH;
+// bool hasPacketHeader(const int *bits, int bitCount) {
+//     constexpr int HEADER_LENGTH = PREAMBLE_LENGTH + SYNC_LENGTH;
 
-    if (bitCount < HEADER_LENGTH) {
-        return false;
-    }
+//     if (bitCount < HEADER_LENGTH) {
+//         return false;
+//     }
 
-    for (int start = 0; start <= bitCount - HEADER_LENGTH; start++) {
-        bool match = true;
+//     for (int start = 0; start <= bitCount - HEADER_LENGTH; start++) {
+//         bool match = true;
 
-        //check preamble
-        for (int j = 0; j < PREAMBLE_LENGTH; j++) {
-            if (bits[start + j] != PREAMBLE[j]) {
-                match = false;
-                break;
-          }
-        }
+//         //check preamble
+//         for (int j = 0; j < PREAMBLE_LENGTH; j++) {
+//             if (bits[start + j] != PREAMBLE[j]) {
+//                 match = false;
+//                 break;
+//           }
+//         }
 
-        if (!match) {
-            continue;
-        }
+//         if (!match) {
+//             continue;
+//         }
 
-        for (int j = 0; j < SYNC_LENGTH; j++) {
-            if (bits[start + PREAMBLE_LENGTH + j] != SYNC[j]) {
-                match = false;
-                break;
-          }
-        }
+//         for (int j = 0; j < SYNC_LENGTH; j++) {
+//             if (bits[start + PREAMBLE_LENGTH + j] != SYNC[j]) {
+//                 match = false;
+//                 break;
+//           }
+//         }
 
-        if (match) {
-            return true;
-        }
+//         if (match) {
+//             return true;
+//         }
 
-    }
+//     }
 
-    return false;
-}
+//     return false;
+// }
 
 
 
@@ -200,12 +200,15 @@ void listen() {
 
         if(windowIndex >= WINDOW_SIZE){
             float rms = calculateRMS(windowBuffer, WINDOW_SIZE);
+            // Serial.printf("%.f\n", rms);
             if (rms >= THRESHOLD) {
 
                 float power0 = goertzel(windowBuffer, WINDOW_SIZE, FREQ_0);
                 float power1 = goertzel(windowBuffer, WINDOW_SIZE, FREQ_1);
 
                 float maxPower = fmaxf(power0, power1);
+
+                // Serial.printf("%.2f\n", maxPower);
 
                 if (maxPower > POWER_THRESHOLD){
                     int bit = (power0 > power1) ? 0 : 1;
@@ -273,8 +276,10 @@ void setup() {
 }
 
 void loop() {
-    transmitter.sendBits(PREAMBLE, PREAMBLE_LENGTH);
-    transmitter.sendBits(SYNC, SYNC_LENGTH);
+  transmitter.sendBits(PREAMBLE, PREAMBLE_LENGTH);
+  transmitter.sendBits(SYNC, SYNC_LENGTH);
 
-    delay(500);
+
+  delay(500);
+  // listen();
 }

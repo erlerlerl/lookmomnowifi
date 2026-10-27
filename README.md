@@ -66,3 +66,22 @@ The individual nodes of the network will be build from an esp32 MCU with a MAX98
 - [ ] Refactor Packet decoding for virtual packets
 - [ ] Write audio sender 
 - [ ] Implement simple scheduling
+
+## Notes
+
+Really slow network?
+Playing Sync together
+Tonal Curves encoded in languages like chinese
+
+Shape of freq curve as encoding
+
+give nodes moods
+
+two clients compose a message
+    create a beating and beating freq is detected
+    
+ambiguity of messages
+
+ternary logic computers
+https://github.com/bgola/supercollider-interserver-bus
+
