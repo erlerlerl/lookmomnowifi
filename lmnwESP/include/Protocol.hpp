@@ -21,6 +21,8 @@ const int SYNC[SYNC_LENGTH] = {1,1,0,1,0,0,1,0};
 
 constexpr int MAX_PAYLOAD_LENGTH = 32;
 
+constexpr size_t MAX_PACKET_BITS = PREAMBLE_LENGTH + SYNC_LENGTH + 8 + MAX_PAYLOAD_LENGTH + 8; // 2 times 8 bits comes from payload length (uint8) and checksum (8 bits)
+
 struct Packet {
     uint8_t payload[MAX_PAYLOAD_LENGTH];
     size_t payloadLength;

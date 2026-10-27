@@ -37,12 +37,12 @@ void AudioTransmitter::playTone(float frequency, int duration) { //duration in m
 
 }
 
-void AudioTransmitter::sendBit(int bit) {
+void AudioTransmitter::sendBit(uint8_t bit) {
    const float frequency = bit == 0 ? FREQ_0 : FREQ_1;
    playTone(frequency, BITLENGTH);
 }
 
-void AudioTransmitter::sendBits(const int *bits, int length) {
+void AudioTransmitter::sendBits(const uint8_t *bits, size_t length) {
     for (int i = 0; i < length; i++) {
         sendBit(bits[i]);
   }

@@ -8,8 +8,8 @@ class AudioTransmitter {
     public:
         explicit AudioTransmitter(i2s_port_t port);
         void playTone(float frequency, int duration);
-        void sendBit(int bit);
-        void sendBits(const int *bits, int length);
+        void sendBit(uint8_t bit);
+        void sendBits(const uint8_t *bits, size_t length);
 
     private:
         static constexpr int TX_BUFFER_SIZE = 256;
