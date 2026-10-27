@@ -1,5 +1,8 @@
 #pragma once
 
+#include <stdint.h>
+#include <stddef.h>
+
 
 constexpr int SAMPLE_RATE = 48000;
 constexpr int BITLENGTH = 50;
@@ -15,3 +18,10 @@ const int PREAMBLE[PREAMBLE_LENGTH] = {
 
 constexpr int SYNC_LENGTH = 8;
 const int SYNC[SYNC_LENGTH] = {1,1,0,1,0,0,1,0};
+
+constexpr int MAX_PAYLOAD_LENGTH = 32;
+
+struct Packet {
+    uint8_t payload[MAX_PAYLOAD_LENGTH];
+    size_t payloadLength;
+};
