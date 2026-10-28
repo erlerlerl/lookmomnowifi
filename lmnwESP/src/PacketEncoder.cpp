@@ -2,7 +2,7 @@
 
 bool PacketEncoder::appendBits(uint32_t value, size_t count, uint8_t *outputBits,
                                size_t capacity, size_t &pos) {
-    if (count > 32 || pos > capacity || count > capacity - pos) {
+    if (count > 32 || pos > capacity || count > capacity - pos) {
        return false;
   }
 

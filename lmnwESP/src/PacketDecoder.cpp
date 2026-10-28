@@ -37,7 +37,7 @@ uint8_t PacketDecoder::calculateChecksum(const Packet &packet) {
     uint8_t checksum = 0;
 
     for (size_t i = 0; i < packet.payloadLength; i++) {
-        checksum ^= packet.payloadL[i];
+        checksum ^= packet.payload[i];
     }
 
     return checksum;

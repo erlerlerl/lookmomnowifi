@@ -151,4 +151,4 @@
  /Users/ricardorodrigues/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32/include/driver/include/driver/adc.h \
  /Users/ricardorodrigues/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32/include/hal/include/hal/adc_types.h \
  lmnwESP/include/Protocol.hpp lmnwESP/include/PacketDecoder.hpp \
- lmnwESP/include/AudioTransmitter.hpp
+ lmnwESP/include/AudioTransmitter.hpp lmnwESP/include/AudioListener.hpp
