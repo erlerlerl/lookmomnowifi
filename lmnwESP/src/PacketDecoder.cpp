@@ -1,133 +1,138 @@
 #include "PacketDecoder.hpp"
 
-
-int PacketDecoder::findPacketHeader(const uint8_t *bits, size_t bitCount) {
-    constexpr int HEADER_LENGTH = PREAMBLE_LENGTH + SYNC_LENGTH;
-
-    if (bitCount < HEADER_LENGTH) {
-        return -1;
-    }
-
-    for (size_t start = 0; start <= bitCount - HEADER_LENGTH; start++) {
-        bool match = true;
-
-        //check preamble
-        for (size_t j = 0; j < PREAMBLE_LENGTH; j++) {
-            if (bits[start + j] != PREAMBLE[j]) {
-                match = false;
-                break;
-          }
-        }
-
-        if (!match) {
-            continue;
-        }
-
-        for (size_t j = 0; j < SYNC_LENGTH; j++) {
-            if (bits[start + PREAMBLE_LENGTH + j] != SYNC[j]) {
-                match = false;
-                break;
-          }
-        }
-
-        if (match) {
-            return start;
-        }
-
-    }
-
-    return -1;
+PacketDecoder::PacketDecoder() {
+    reset();
 }
 
-uint32_t PacketDecoder::bitsToInt(const uint8_t *bits, size_t start, size_t count) {
-    uint32_t value = 0;
+void PacketDecoder::reset() {
+    state = State::WAIT_PREAMBLE;
 
-    for (size_t i = 0; i < count; i++) {
-        value = (value << 1) | (bits[start+i] & 1U);
-    }
-
-    return value;
+    preamblePosition = 0;
+    syncPosition = 0;
+    payloadPosition = 0;
+    currentByte = 0;
+    bitsInCurrentByte = 0;
+    receivedChecksum = 0;
+    currentPacket.payloadLength = 0;
 }
 
+bool PacketDecoder::pushBitIntoByte(uint8_t bit, uint8_t &completedByte) {
 
-uint8_t PacketDecoder::calculateChecksum(const uint8_t *bits, size_t start, size_t length) {
+    currentByte = static_cast<uint8_t>((currentByte << 1) | (bit & 1U));
+    bitsInCurrentByte++;
+
+    if(bitsInCurrentByte < 8) {
+            return false;
+    }
+
+    completedByte = currentByte;
+    currentByte = 0;
+    bitsInCurrentByte = 0;
+
+    return true;
+
+}
+
+uint8_t PacketDecoder::calculateChecksum(const Packet &packet) {
     uint8_t checksum = 0;
 
-    for (size_t offset = 0; offset < length; offset += 8) {
-        size_t groupLength = length - offset;
-
-        if (groupLength > 8) {
-            groupLength = 8;
-        }
-
-        uint8_t value = static_cast<uint8_t>(bitsToInt(bits, start + offset, groupLength));
-
-        if (groupLength < 8) {
-            value <<= (8-groupLength);
-        }
-
-        checksum ^= value;
+    for (size_t i = 0; i < packet.payloadLength; i++) {
+        checksum ^= packet.payloadL[i];
     }
 
     return checksum;
 }
 
-bool PacketDecoder::decodePacket(const uint8_t *bits, size_t bitCount,
-                                 Packet &packet) {
-    constexpr size_t HEADER_LENGTH = PREAMBLE_LENGTH + SYNC_LENGTH;
+bool PacketDecoder::feedBit(uint8_t bit, Packet &decodedPacket) {
+    bit &= 1U;
 
-    constexpr size_t LENGTH_BITS = 8;
-    constexpr size_t CHECKSUM_BITS = 8;
+    uint8_t completedByte = 0;
 
-    if (bits == nullptr) {
-        return false;
+    switch (state) {
+        case State::WAIT_PREAMBLE:
+            if (bit == PREAMBLE[preamblePosition]) {
+                preamblePosition++;
+
+                if (preamblePosition >= PREAMBLE_LENGTH) {
+                    state = State::WAIT_SYNC;
+                    syncPosition = 0;
+                }
+            } else {
+                // possible new start to preamble
+                preamblePosition = (bit == PREAMBLE[0]) ? 1 : 0;
+            }
+            break;
+
+        case State::WAIT_SYNC:
+            if (bit == SYNC[syncPosition]) {
+                syncPosition++;
+                if (syncPosition >= SYNC_LENGTH) {
+                    state = State::READ_LENGTH;
+
+                    currentByte = 0;
+                    bitsInCurrentByte = 0;
+                    currentPacket.payloadLength = 0;
+                    payloadPosition = 0;
+                }
+            } else {
+              // invalid sync: searching for new packet:
+              //
+                state = State::WAIT_PREAMBLE;
+                preamblePosition = (bit==PREAMBLE[0]) ? 1 : 0;
+                syncPosition = 0;
+            }
+            break;
+
+        case State::READ_LENGTH:
+            if (pushBitIntoByte(bit, completedByte)) {
+                currentPacket.payloadLength = completedByte; //length is always one byte in protocol
+
+                // edgecase: invalid length field
+
+                if (currentPacket.payloadLength > MAX_PAYLOAD_LENGTH) {
+                    reset();
+                    break;
+                }
+
+                payloadPosition = 0;
+
+                if (currentPacket.payloadLength == 0) {
+                    state = State::READ_CHECKSUM;
+                } else {
+                    state = State::READ_PAYLOAD;
+                }
+            }
+            break;
+
+        case State::READ_PAYLOAD:
+            if (pushBitIntoByte(bit, completedByte)) {
+                currentPacket.payload[payloadPosition] = completedByte;
+                payloadPosition++;
+
+                if (payloadPosition >= currentPacket.payloadLength) {
+                    state = State::READ_CHECKSUM;
+                }
+
+            }
+            break;
+
+        case State::READ_CHECKSUM:
+            if (pushBitIntoByte(bit, completedByte)) {
+                receivedChecksum = completedByte;
+
+                if (receivedChecksum == calculateChecksum(currentPacket)) {
+                    decodedPacket = currentPacket;
+
+                    reset();
+                    return true;
+                }
+                reset();
+            }
+            break;
+
     }
 
-    int headerStart = findPacketHeader(bits, bitCount);
-
-    if (headerStart < 0) {
-        return false;
-    }
-
-    size_t dataStart = static_cast<size_t>(headerStart) + HEADER_LENGTH;
-
-    if (dataStart > bitCount ||
-        bitCount - dataStart < LENGTH_BITS + CHECKSUM_BITS) {
-        return false;
-    }
-
-    uint8_t payloadLength = static_cast<uint8_t>(bitsToInt(bits, dataStart, LENGTH_BITS));
-
-    if (payloadLength > MAX_PAYLOAD_LENGTH) {
-        return false;
-    }
-
-    size_t payloadStart = dataStart + LENGTH_BITS;
-    size_t payloadBits = static_cast<size_t>(payloadLength)*8;
-
-    if (payloadStart > bitCount || bitCount - payloadStart < payloadBits + CHECKSUM_BITS){
-        return false;
-    }
-
-    Packet decoded{};
-
-    decoded.payloadLength = payloadLength;
-    for (size_t i = 0; i < payloadLength; i++) {
-        decoded.payload[i] = static_cast<uint8_t>(bitsToInt(bits, payloadStart+ i*8, 8));
-    }
-
-    size_t checksumStart = payloadStart + payloadBits;
-
-    uint8_t receivedChecksum = static_cast<uint8_t>(bitsToInt(bits, checksumStart, CHECKSUM_BITS));
-
-    uint8_t expectedChecksum = calculateChecksum(bits, payloadStart, payloadBits);
-
-    if (receivedChecksum != expectedChecksum) {
-        return false;
-    }
-
-    packet = decoded;
-
-    return true;
-
+    return false;
 }
+
+
