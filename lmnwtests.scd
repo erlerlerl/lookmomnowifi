@@ -2,8 +2,8 @@
 s.options.sampleRate = 48000;
 s.options.outDevice = "MacBook Pro-Lautsprecher";
 s.reboot;
-)
 s.meter.window.alwaysOnTop_(true);
+)
 
 ~encoder.(2000, ~textToBits.("Hello Lili!") , 2000, 200)
 ~encoder.(2000, ~textToBits.("") , 50, 200)
