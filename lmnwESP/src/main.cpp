@@ -4,6 +4,7 @@
 #include "Protocol.hpp"
 #include "PacketDecoder.hpp"
 #include "AudioTransmitter.hpp"
+#include "AudioListener.hpp"
 
 // Ports
 
@@ -15,11 +16,11 @@ constexpr int I2S_DOUT = 22;
 // General Setup
 
 constexpr i2s_port_t I2S_PORT = I2S_NUM_0;
-constexpr int FRAMES = 256;
-int32_t i2sBuffer[FRAMES];
-constexpr int WINDOW_SIZE = SAMPLE_RATE * BITLENGTH / 1000;
-float windowBuffer[WINDOW_SIZE];
-int windowIndex = 0;
+constexpr int FRAMES = 256; //DMA BUFFER LENGTH
+// int32_t i2sBuffer[FRAMES];
+// constexpr int WINDOW_SIZE = SAMPLE_RATE * BITLENGTH / 1000;
+// float windowBuffer[WINDOW_SIZE];
+// int windowIndex = 0;
 
 // Audio RX Stuff
 
@@ -35,7 +36,32 @@ int receivedBits[MAX_RECEIVED_BITS];
 int receivedBitCount = 0;
 
 
+
 AudioTransmitter transmitter(I2S_PORT);
+PacketDecoder decoder;
+
+
+void onBitReceived(uint8_t bit) {
+    Packet packet{};
+
+    // Serial.printf("%Received Bit: %u\n", bit);
+
+    if (decoder.feedBit(bit, packet)) {
+      Serial.printf("Packet received successfully!\n");
+        Serial.printf(": ");
+        Serial.write(packet.payload, packet.payloadLength);
+        Serial.printf("\n");
+    }
+}
+
+AudioListener listener(I2S_PORT, onBitReceived);
+
+void listenerTask(void *parameter) {
+    AudioListener *audioListener = static_cast<AudioListener *>(parameter);
+
+    audioListener->listen();
+    vTaskDelete(nullptr);
+}
 
 
 
@@ -78,194 +104,192 @@ void setupI2S() {
     i2s_zero_dma_buffer(I2S_PORT);
 }
 
-float calculateRMS(const float* samples, int count) {
-    float sumSquares = 0.0f;
+// float calculateRMS(const float* samples, int count) {
+//     float sumSquares = 0.0f;
 
-    for(int i = 0; i < count; i++){
-        sumSquares += samples[i] * samples[i];
-    }
-
-    return sqrtf(sumSquares / count);
-}
-
-float goertzel(const float *samples, int count, float frequency) {
-    int k = roundf((float)count * frequency / SAMPLE_RATE);
-    float omega = 2.0f * PI * k / count;
-    float coeff = 2.0f * cosf(omega);
-
-    float s1 = 0.0f;
-    float s2 = 0.0f;
-
-    for (int i = 0; i < count; i++) {
-        float s0 = samples[i] + coeff * s1 - s2;
-        s2 = s1;
-        s1 = s0;
-    }
-
-    return s1 * s1 + s2 * s2 - coeff * s1 * s2;
-}
-
-// bool hasPreamble(const int *bits, int bitCount) {
-//     if (bitCount < PREAMBLE_LENGTH) {
-//         return false;
+//     for(int i = 0; i < count; i++){
+//         sumSquares += samples[i] * samples[i];
 //     }
-//     for (int start = 0; start <= bitCount < PREAMBLE_LENGTH; start++) {
-//         bool match = true;
 
-//         for (int j = 0; j < PREAMBLE_LENGTH; j++) {
-//             if (bits[start + j] != PREAMBLE[j]) {
-//                 match = false;
-//                 break;
-//           }
-//         }
-
-//         if (match) {
-//             return true;
-//         }
-//   }
-//     return false;
+//     return sqrtf(sumSquares / count);
 // }
 
-// bool hasPacketHeader(const int *bits, int bitCount) {
-//     constexpr int HEADER_LENGTH = PREAMBLE_LENGTH + SYNC_LENGTH;
+// float goertzel(const float *samples, int count, float frequency) {
+//     int k = roundf((float)count * frequency / SAMPLE_RATE);
+//     float omega = 2.0f * PI * k / count;
+//     float coeff = 2.0f * cosf(omega);
 
-//     if (bitCount < HEADER_LENGTH) {
-//         return false;
+//     float s1 = 0.0f;
+//     float s2 = 0.0f;
+
+//     for (int i = 0; i < count; i++) {
+//         float s0 = samples[i] + coeff * s1 - s2;
+//         s2 = s1;
+//         s1 = s0;
 //     }
 
-//     for (int start = 0; start <= bitCount - HEADER_LENGTH; start++) {
-//         bool match = true;
-
-//         //check preamble
-//         for (int j = 0; j < PREAMBLE_LENGTH; j++) {
-//             if (bits[start + j] != PREAMBLE[j]) {
-//                 match = false;
-//                 break;
-//           }
-//         }
-
-//         if (!match) {
-//             continue;
-//         }
-
-//         for (int j = 0; j < SYNC_LENGTH; j++) {
-//             if (bits[start + PREAMBLE_LENGTH + j] != SYNC[j]) {
-//                 match = false;
-//                 break;
-//           }
-//         }
-
-//         if (match) {
-//             return true;
-//         }
-
-//     }
-
-//     return false;
+//     return s1 * s1 + s2 * s2 - coeff * s1 * s2;
 // }
 
+// // bool hasPreamble(const int *bits, int bitCount) {
+// //     if (bitCount < PREAMBLE_LENGTH) {
+// //         return false;
+// //     }
+// //     for (int start = 0; start <= bitCount < PREAMBLE_LENGTH; start++) {
+// //         bool match = true;
+
+// //         for (int j = 0; j < PREAMBLE_LENGTH; j++) {
+// //             if (bits[start + j] != PREAMBLE[j]) {
+// //                 match = false;
+// //                 break;
+// //           }
+// //         }
+
+// //         if (match) {
+// //             return true;
+// //         }
+// //   }
+// //     return false;
+// // }
+
+// // bool hasPacketHeader(const int *bits, int bitCount) {
+// //     constexpr int HEADER_LENGTH = PREAMBLE_LENGTH + SYNC_LENGTH;
+
+// //     if (bitCount < HEADER_LENGTH) {
+// //         return false;
+// //     }
+
+// //     for (int start = 0; start <= bitCount - HEADER_LENGTH; start++) {
+// //         bool match = true;
+
+// //         //check preamble
+// //         for (int j = 0; j < PREAMBLE_LENGTH; j++) {
+// //             if (bits[start + j] != PREAMBLE[j]) {
+// //                 match = false;
+// //                 break;
+// //           }
+// //         }
+
+// //         if (!match) {
+// //             continue;
+// //         }
+
+// //         for (int j = 0; j < SYNC_LENGTH; j++) {
+// //             if (bits[start + PREAMBLE_LENGTH + j] != SYNC[j]) {
+// //                 match = false;
+// //                 break;
+// //           }
+// //         }
+
+// //         if (match) {
+// //             return true;
+// //         }
+
+// //     }
+
+// //     return false;
+// // }
 
 
-void printPayloadAsAscii(const int *bits, int start, int length) {
-    Serial.print("Message: ");
 
-    for (int offset = 0; offset + 8 <= length; offset += 8) {
-        int value = PacketDecoder::bitsToInt(bits, start + offset, 8);
-        Serial.write((uint8_t)value);
-    }
-    Serial.println();
-}
+// void printPayloadAsAscii(const int *bits, int start, int length) {
+//     Serial.print("Message: ");
 
-void listen() {
+//     for (int offset = 0; offset + 8 <= length; offset += 8) {
+//         int value = PacketDecoder::bitsToInt(bits, start + offset, 8);
+//         Serial.write((uint8_t)value);
+//     }
+//     Serial.println();
+// }
 
-    size_t bytesRead = 0;
+// void listen() {
 
-    esp_err_t err = i2s_read(I2S_PORT, i2sBuffer, sizeof(i2sBuffer),
-                             &bytesRead, portMAX_DELAY);
+//     size_t bytesRead = 0;
 
-
-    if (err != ESP_OK || bytesRead == 0) {
-        return;
-    }
+//     esp_err_t err = i2s_read(I2S_PORT, i2sBuffer, sizeof(i2sBuffer),
+//                              &bytesRead, portMAX_DELAY);
 
 
-    size_t samplesRead = bytesRead / sizeof(int32_t);
+//     if (err != ESP_OK || bytesRead == 0) {
+//         return;
+//     }
 
-    for(size_t i = 0; i < samplesRead; i++){
-        float sample = (float) i2sBuffer[i] / 2147483648.0f;
 
-        windowBuffer[windowIndex] = sample;
+//     size_t samplesRead = bytesRead / sizeof(int32_t);
 
-        windowIndex++;
+//     for(size_t i = 0; i < samplesRead; i++){
+//         float sample = (float) i2sBuffer[i] / 2147483648.0f;
 
-        if(windowIndex >= WINDOW_SIZE){
-            float rms = calculateRMS(windowBuffer, WINDOW_SIZE);
-            // Serial.printf("%.f\n", rms);
-            if (rms >= THRESHOLD) {
+//         windowBuffer[windowIndex] = sample;
 
-                Serial.println("rec");
+//         windowIndex++;
 
-                float power0 = goertzel(windowBuffer, WINDOW_SIZE, FREQ_0);
-                float power1 = goertzel(windowBuffer, WINDOW_SIZE, FREQ_1);
+//         if(windowIndex >= WINDOW_SIZE){
+//             float rms = calculateRMS(windowBuffer, WINDOW_SIZE);
+//             // Serial.printf("%.f\n", rms);
+//             if (rms >= THRESHOLD) {
 
-                float maxPower = fmaxf(power0, power1);
+//                 float power0 = goertzel(windowBuffer, WINDOW_SIZE, FREQ_0);
+//                 float power1 = goertzel(windowBuffer, WINDOW_SIZE, FREQ_1);
 
-                // Serial.printf("%.2f\n", maxPower);
+//                 float maxPower = fmaxf(power0, power1);
 
-                if (maxPower > POWER_THRESHOLD){
-                    int bit = (power0 > power1) ? 0 : 1;
-                    if (receivedBitCount < MAX_RECEIVED_BITS) {
-                        receivedBits[receivedBitCount] = bit;
-                        receivedBitCount++;
-                    }
-                    // Serial.printf("0: %..2f | 1: %.2f | Bit: %d\n", power0, power1, bit);
-                    // Serial.printf("Bit: %d | Gesamt: %d\n", bit, receivedBitCount);
-                    // if (hasPacketHeader(receivedBits, receivedBitCount)) {
-                    //     Serial.printf("Packet-Header registered!");
-                    // }
-                    int headerStart =
-                        PacketDecoder::findPacketHeader(receivedBits, receivedBitCount);
+//                 // Serial.printf("%.2f\n", maxPower);
 
-                    if (headerStart >= 0) {
-                      int lengthStart =
-                          headerStart + PREAMBLE_LENGTH + SYNC_LENGTH;
+//                 if (maxPower > POWER_THRESHOLD){
+//                     int bit = (power0 > power1) ? 0 : 1;
+//                     if (receivedBitCount < MAX_RECEIVED_BITS) {
+//                         receivedBits[receivedBitCount] = bit;
+//                         receivedBitCount++;
+//                     }
+//                     // Serial.printf("0: %..2f | 1: %.2f | Bit: %d\n", power0, power1, bit);
+//                     // Serial.printf("Bit: %d | Gesamt: %d\n", bit, receivedBitCount);
+//                     // if (hasPacketHeader(receivedBits, receivedBitCount)) {
+//                     //     Serial.printf("Packet-Header registered!");
+//                     // }
+//                     int headerStart =
+//                         PacketDecoder::findPacketHeader(receivedBits, receivedBitCount);
 
-                      if (receivedBitCount >= lengthStart + 8){
-                            int payloadLength = PacketDecoder::bitsToInt(receivedBits, lengthStart, 8);
+//                     if (headerStart >= 0) {
+//                       int lengthStart =
+//                           headerStart + PREAMBLE_LENGTH + SYNC_LENGTH;
 
-                            int payloadStart = lengthStart + 8;
-                            int payloadEnd = payloadStart + payloadLength;
-                            int checksumEnd = payloadEnd + 8;
+//                       if (receivedBitCount >= lengthStart + 8){
+//                             int payloadLength = PacketDecoder::bitsToInt(receivedBits, lengthStart, 8);
 
-                            if (checksumEnd <= receivedBitCount) {
-                              int expectedChecksum = PacketDecoder::calculateChecksum(
-                                  receivedBits, payloadStart, payloadLength);
+//                             int payloadStart = lengthStart + 8;
+//                             int payloadEnd = payloadStart + payloadLength;
+//                             int checksumEnd = payloadEnd + 8;
 
-                              int receivedChecksum =
-                                  PacketDecoder::bitsToInt(receivedBits, payloadEnd, 8);
+//                             if (checksumEnd <= receivedBitCount) {
+//                               int expectedChecksum = PacketDecoder::calculateChecksum(
+//                                   receivedBits, payloadStart, payloadLength);
 
-                              if (expectedChecksum == receivedChecksum) {
-                                  Serial.println("CheckSum OK!");
-                                  printPayloadAsAscii(receivedBits, payloadStart, payloadLength);
-                                } else {
-                                  Serial.printf("Checksum ERROR! Expected: %02X, received: %02X\n", expectedChecksum, receivedChecksum);
-                              }
+//                               int receivedChecksum =
+//                                   PacketDecoder::bitsToInt(receivedBits, payloadEnd, 8);
 
-                                Serial.printf("Full Packet registered.\n");
-                            } else {
-                                Serial.printf("Packet unfinished.\n");
-                            }
+//                               if (expectedChecksum == receivedChecksum) {
+//                                   Serial.println("CheckSum OK!");
+//                                   printPayloadAsAscii(receivedBits, payloadStart, payloadLength);
+//                                 } else {
+//                                   Serial.printf("Checksum ERROR! Expected: %02X, received: %02X\n", expectedChecksum, receivedChecksum);
+//                               }
 
-                            // Serial.printf("Packet-Header registered! Payload Length: %d Bit\n", payloadLength);
-                        }
-                    }
-                  }
-            }
-            windowIndex = 0;
-        }
-    }
+//                                 Serial.printf("Full Packet registered.\n");
+//                             } else {
+//                                 Serial.printf("Packet unfinished.\n");
+//                             }
 
-}
+//                             // Serial.printf("Packet-Header registered! Payload Length: %d Bit\n", payloadLength);
+//                         }
+//                     }
+//                   }
+//             }
+//             windowIndex = 0;
+//         }
+//     }
+
+// }
 
 
 
@@ -273,8 +297,13 @@ void setup() {
     Serial.begin(115200);
     delay(500);
 
-    Serial.printf("Window size: %d\n", WINDOW_SIZE);
     setupI2S();
+
+    delay(1500);
+
+    xTaskCreate(listenerTask, "AudioListener", 4096, &listener, 1, nullptr);
+
+    Serial.printf("Task created!\n Waiting for packet...\n");
 }
 
 void loop() {
@@ -283,5 +312,9 @@ void loop() {
 
 
   // delay(500);
+<<<<<<< HEAD
   listen();
+=======
+  // listen();
+>>>>>>> refactor/decoder
 }

@@ -55,6 +55,26 @@ After the payload the message is concluded with a checksum for obvious reasons.
 
 The individual nodes of the network will be build from an esp32 MCU with a MAX98357A I2S audio amplifier connected to a small speaker, as well as a INMP441 I2S encoding microphone.
 
+## ESP Code
+
+Each node is based on an `AudioListener`, `AudioTransmitter`, `PacketDecoder` and `PacketEncoder`. 
+This separation mainly serves the purpose of treating the listening and playing tasks of each node independently of all the network logic. 
+The following chapter explains the different components in order of logic first for the receiving side and then for the transmitting side.
+It will likely be extended by a `Network` class to handle the network dynamics and a `Communication` class as a wrapper for sending, receiving, encoding and decoding the network information.
+
+### Listening and Decoding
+
+The `AudioListener` is instantiated by the main application and given a callback function during instantiation. 
+This callback is the `onBitReceived()` function and will be explained further down. 
+The `main` method also creates a FreeRTOS Task which calls the listeners `listen()` function.
+The `listen()` function tries to decode the incoming audio signal via the `isSignalPresent()` and `calculateGoertzelPower()` function to determine whether and which bit was received.
+It then proceeds to _emit_ this bit by calling the aforementioned callback function, which is the `onBitReceived()` method. 
+This callback function calls `PacketDecoder::feedBit()`, which is given a bit and a reference to a `Packet` struct. 
+The `PacketDecoder` will gradually collect the bits fill up an internal packet.
+Once a complete packet has been received and successfully validated, the decoder copies the internal packet into the referenced `Packet` struct and returns `true`.
+
+### Encoding and Sending
+
 ## TODO
 
 - [x] Get acoustic transmission working
@@ -63,7 +83,7 @@ The individual nodes of the network will be build from an esp32 MCU with a MAX98
 - [ ] Combine Decoding and Encoding into single ESP32 code
 - [ ] Make Sine-Wavetables for data encoding
 - [ ] Write autocalibration for rms / filter threshholds 
-- [ ] Refactor Packet decoding for virtual packets
+- [x] Refactor Packet decoding for virtual packets
 - [ ] Write audio sender 
 - [ ] Implement simple scheduling
 
