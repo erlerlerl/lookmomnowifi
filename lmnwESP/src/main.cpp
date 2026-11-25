@@ -42,7 +42,7 @@ AudioTransmitter transmitter(I2S_PORT);
 
 void setupI2S() {
     i2s_config_t config = {};
-    config.mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_TX);
+    config.mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_RX);
 
     config.sample_rate = SAMPLE_RATE;
     config.bits_per_sample = I2S_BITS_PER_SAMPLE_32BIT;
@@ -203,6 +203,8 @@ void listen() {
             // Serial.printf("%.f\n", rms);
             if (rms >= THRESHOLD) {
 
+                Serial.println("rec");
+
                 float power0 = goertzel(windowBuffer, WINDOW_SIZE, FREQ_0);
                 float power1 = goertzel(windowBuffer, WINDOW_SIZE, FREQ_1);
 
@@ -276,10 +278,10 @@ void setup() {
 }
 
 void loop() {
-  transmitter.sendBits(PREAMBLE, PREAMBLE_LENGTH);
-  transmitter.sendBits(SYNC, SYNC_LENGTH);
+  // transmitter.sendBits(PREAMBLE, PREAMBLE_LENGTH);
+  // transmitter.sendBits(SYNC, SYNC_LENGTH);
 
 
-  delay(500);
-  // listen();
+  // delay(500);
+  listen();
 }
