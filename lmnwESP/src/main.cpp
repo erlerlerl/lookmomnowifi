@@ -16,11 +16,11 @@ constexpr int I2S_DOUT = 22;
 // General Setup
 
 constexpr i2s_port_t I2S_PORT = I2S_NUM_0;
-constexpr int FRAMES = 256;
-int32_t i2sBuffer[FRAMES];
-constexpr int WINDOW_SIZE = SAMPLE_RATE * BITLENGTH / 1000;
-float windowBuffer[WINDOW_SIZE];
-int windowIndex = 0;
+constexpr int FRAMES = 256; //DMA BUFFER LENGTH
+// int32_t i2sBuffer[FRAMES];
+// constexpr int WINDOW_SIZE = SAMPLE_RATE * BITLENGTH / 1000;
+// float windowBuffer[WINDOW_SIZE];
+// int windowIndex = 0;
 
 // Audio RX Stuff
 
@@ -44,12 +44,14 @@ PacketDecoder decoder;
 void onBitReceived(uint8_t bit) {
     Packet packet{};
 
+    Serial.printf("%Received Bit: %u\n", bit);
+
     if (decoder.feedBit(bit, packet)) {
       Serial.printf("Packet received successfully!\n");
+        Serial.printf(": ");
+        Serial.write(packet.payload, packet.payloadLength);
+        Serial.printf("\n");
     }
-    Serial.printf(": ");
-    Serial.write(packet.payload, packet.payloadLength);
-    Serial.printf("\n");
 }
 
 AudioListener listener(I2S_PORT, onBitReceived);
@@ -66,7 +68,7 @@ void listenerTask(void *parameter) {
 
 void setupI2S() {
     i2s_config_t config = {};
-    config.mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_TX);
+    config.mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_RX);
 
     config.sample_rate = SAMPLE_RATE;
     config.bits_per_sample = I2S_BITS_PER_SAMPLE_32BIT;
@@ -295,10 +297,13 @@ void setup() {
     Serial.begin(115200);
     delay(500);
 
-    Serial.printf("Window size: %d\n", WINDOW_SIZE);
     setupI2S();
 
+    delay(1500);
+
     xTaskCreate(listenerTask, "AudioListener", 4096, &listener, 1, nullptr);
+
+    Serial.printf("Task created!\n Waiting for packet...\n");
 }
 
 void loop() {

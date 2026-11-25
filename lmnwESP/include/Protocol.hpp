@@ -5,7 +5,7 @@
 
 
 constexpr int SAMPLE_RATE = 48000;
-constexpr int BITLENGTH = 50;
+constexpr int BITLENGTH = 100;
 
 constexpr float FREQ_0 = 1800.f;
 constexpr float FREQ_1 = 2200.f;

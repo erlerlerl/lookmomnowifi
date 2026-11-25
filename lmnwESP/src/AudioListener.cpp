@@ -4,7 +4,7 @@
 #include <math.h>
 
 namespace {
-    constexpr float MIN_SIGNAL_RMS = 500.f;
+    constexpr float MIN_SIGNAL_RMS = 0.05f;
 }
 
 AudioListener::AudioListener(i2s_port_t port, BitCallback callback)
@@ -19,17 +19,21 @@ void AudioListener::listen() {
         const esp_err_t result =
             i2s_read(port, i2sBuffer, sizeof(i2sBuffer), &bytesRead,
                      portMAX_DELAY);
-        if (result != ESP_OK || bytesRead < sizeof(int16_t)) {
+        if (result != ESP_OK || bytesRead < sizeof(int32_t)) {
             continue;
         }
 
-        const size_t samplesRead = bytesRead / sizeof(int16_t);
+        const size_t samplesRead = bytesRead / sizeof(int32_t);
 
         for (size_t i = 0; i < samplesRead; i++) {
-            windowBuffer[windowPosition++] = i2sBuffer[i];
+          // windowBuffer[windowPosition++] = i2sBuffer[i];
+          //
+
+          windowBuffer[windowPosition++] = static_cast<int16_t>(i2sBuffer[i]>>16);
 
             if (windowPosition == BIT_SAMPLE_COUNT) {
               if (isSignalPresent(windowBuffer, BIT_SAMPLE_COUNT)){
+                  Serial.printf("Signal Present!");
                   const float power0 = calculateGoertzelPower(windowBuffer, BIT_SAMPLE_COUNT, FREQ_0);
                   const float power1 = calculateGoertzelPower(windowBuffer, BIT_SAMPLE_COUNT, FREQ_1);
 
@@ -62,7 +66,11 @@ bool AudioListener::isSignalPresent(const int16_t* samples,
         sumSquares += sample*sample;
     }
 
-    const float rms = static_cast<float>(sqrt(sumSquares / sampleCount));
+    const float rms = sqrt(sumSquares / sampleCount) / static_cast<float>(INT16_MAX);
+
+
+
+    // Serial.printf("Measured rms: %0.4f\n", rms);
 
     return rms >= MIN_SIGNAL_RMS;
 }

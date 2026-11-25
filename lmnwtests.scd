@@ -6,7 +6,7 @@ s.meter.window.alwaysOnTop_(true);
 )
 
 ~encoder.(2000, ~textToBits.("Hello Lili!") , 2000, 200)
-~encoder.(2000, ~textToBits.("") , 50, 200)
+~encoder.(2000, ~textToBits.("hello") , 200, 200)
 
 ~encoder.(2000, ~textToBits.("This is a test me!") , 5, 200)
 

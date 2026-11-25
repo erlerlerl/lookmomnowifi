@@ -19,7 +19,7 @@ class AudioListener {
 
         // I2S Receive Buffer
         static constexpr size_t RX_BUFFER_SIZE = 512;
-        int16_t i2sBuffer[RX_BUFFER_SIZE];
+        int32_t i2sBuffer[RX_BUFFER_SIZE];
 
         // Buffer for Goertzel
 
