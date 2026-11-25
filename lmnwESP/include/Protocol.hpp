@@ -11,13 +11,13 @@ constexpr float FREQ_0 = 1800.f;
 constexpr float FREQ_1 = 2200.f;
 
 constexpr int PREAMBLE_LENGTH = 16;
-const int PREAMBLE[PREAMBLE_LENGTH] = {
+const uint8_t PREAMBLE[PREAMBLE_LENGTH] = {
 1,0,1,0,1,0,1,0,
 1,0,1,0,1,0,1,0
 };
 
 constexpr int SYNC_LENGTH = 8;
-const int SYNC[SYNC_LENGTH] = {1,1,0,1,0,0,1,0};
+const uint8_t SYNC[SYNC_LENGTH] = {1,1,0,1,0,0,1,0};
 
 constexpr int MAX_PAYLOAD_LENGTH = 32;
 

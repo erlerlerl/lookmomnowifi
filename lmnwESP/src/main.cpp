@@ -68,7 +68,7 @@ void listenerTask(void *parameter) {
 
 void setupI2S() {
     i2s_config_t config = {};
-    config.mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_RX);
+    config.mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_RX | I2S_MODE_TX);
 
     config.sample_rate = SAMPLE_RATE;
     config.bits_per_sample = I2S_BITS_PER_SAMPLE_32BIT;
@@ -304,6 +304,9 @@ void setup() {
     xTaskCreate(listenerTask, "AudioListener", 4096, &listener, 1, nullptr);
 
     Serial.printf("Task created!\n Waiting for packet...\n");
+
+    transmitter.sendBits(PREAMBLE, PREAMBLE_LENGTH);
+    transmitter.sendBits(SYNC, SYNC_LENGTH);
 }
 
 void loop() {
