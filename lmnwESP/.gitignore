@@ -2,3 +2,7 @@
 .clang_complete
 .ccls
 .cache/
+.DS_Store
+.idea
+*.log
+tmp/
