@@ -1,4 +1,5 @@
 #include "PacketDecoder.hpp"
+#include "Arduino.h"
 
 PacketDecoder::PacketDecoder() {
     reset();
@@ -54,6 +55,7 @@ bool PacketDecoder::feedBit(uint8_t bit, Packet &decodedPacket) {
                 preamblePosition++;
 
                 if (preamblePosition >= PREAMBLE_LENGTH) {
+                    Serial.println("PREAMBLE FOUND!");
                     state = State::WAIT_SYNC;
                     syncPosition = 0;
                 }
@@ -67,6 +69,8 @@ bool PacketDecoder::feedBit(uint8_t bit, Packet &decodedPacket) {
             if (bit == SYNC[syncPosition]) {
                 syncPosition++;
                 if (syncPosition >= SYNC_LENGTH) {
+
+                    Serial.println("Sync Found");
                     state = State::READ_LENGTH;
 
                     currentByte = 0;
@@ -90,6 +94,7 @@ bool PacketDecoder::feedBit(uint8_t bit, Packet &decodedPacket) {
                 // edgecase: invalid length field
 
                 if (currentPacket.payloadLength > MAX_PAYLOAD_LENGTH) {
+                    Serial.println("Resetting because payloadLength seems to be longer than MAX_PAYLOAD_LENGTH");
                     reset();
                     break;
                 }
@@ -97,8 +102,11 @@ bool PacketDecoder::feedBit(uint8_t bit, Packet &decodedPacket) {
                 payloadPosition = 0;
 
                 if (currentPacket.payloadLength == 0) {
+                    Serial.println("Payload Length is 0. Proceeding with Checksum");
                     state = State::READ_CHECKSUM;
                 } else {
+
+                    Serial.println("Proceeding to Read payload");
                     state = State::READ_PAYLOAD;
                 }
             }
@@ -110,6 +118,7 @@ bool PacketDecoder::feedBit(uint8_t bit, Packet &decodedPacket) {
                 payloadPosition++;
 
                 if (payloadPosition >= currentPacket.payloadLength) {
+                    Serial.println("Payload read. Proceeding to validate checksum.");
                     state = State::READ_CHECKSUM;
                 }
 

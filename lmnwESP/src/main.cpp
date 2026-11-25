@@ -44,7 +44,7 @@ PacketDecoder decoder;
 void onBitReceived(uint8_t bit) {
     Packet packet{};
 
-    Serial.printf("%Received Bit: %u\n", bit);
+    // Serial.printf("%Received Bit: %u\n", bit);
 
     if (decoder.feedBit(bit, packet)) {
       Serial.printf("Packet received successfully!\n");

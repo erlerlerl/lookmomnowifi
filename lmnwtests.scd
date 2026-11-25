@@ -6,7 +6,7 @@ s.meter.window.alwaysOnTop_(true);
 )
 
 ~encoder.(2000, ~textToBits.("Hello Lili!") , 2000, 200)
-~encoder.(2000, ~textToBits.("hello") , 200, 200)
+~encoder.(2000, ~textToBits.("hello") , 50, 200)
 
 ~encoder.(2000, ~textToBits.("This is a test me!") , 5, 200)
 
@@ -61,8 +61,7 @@ s.meter.window.alwaysOnTop_(true);
 	if(payload.size > 255) {
 		Error("Max Payload sieze is 255 Bits").throw;
 	};
-
-	lengthBits = ~byteToBits.(payload.size);
+	lengthBits = ~byteToBits.((payload.size / 8.0).asInteger);
 	checksum = ~checkSumBits.(payload);
 	"Length:".postln;
 	payload.size.postln;

@@ -18,23 +18,22 @@ class AudioListener {
 
 
         // I2S Receive Buffer
-        static constexpr size_t RX_BUFFER_SIZE = 512;
+        static constexpr size_t RX_BUFFER_SIZE = 256;
         int32_t i2sBuffer[RX_BUFFER_SIZE];
 
         // Buffer for Goertzel
 
-        static constexpr size_t BIT_SAMPLE_COUNT = (SAMPLE_RATE * BITLENGTH + 999) / 1000;
+        static constexpr size_t BIT_SAMPLE_COUNT = SAMPLE_RATE * BITLENGTH / 1000;
 
-        int16_t windowBuffer[BIT_SAMPLE_COUNT];
+        float windowBuffer[BIT_SAMPLE_COUNT];
         size_t windowPosition = 0;
 
         void emitBit(uint8_t bit);
 
+        float calculateRMS(const float* samples, size_t count);
 
-        float calculateGoertzelPower(const int16_t *samples, size_t sampleCount,
+        float calculateGoertzelPower(const float *samples, size_t sampleCount,
                                      float frequency);
-
-        bool isSignalPresent(const int16_t* samples, size_t sampleCount);
 
 
 
