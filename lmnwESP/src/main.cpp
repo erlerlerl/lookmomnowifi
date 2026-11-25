@@ -311,10 +311,4 @@ void loop() {
   // transmitter.sendBits(SYNC, SYNC_LENGTH);
 
 
-  // delay(500);
-<<<<<<< HEAD
-  listen();
-=======
-  // listen();
->>>>>>> refactor/decoder
 }
