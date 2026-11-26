@@ -19,7 +19,7 @@ class AudioTransmitter {
 
     private:
         static constexpr int TX_BUFFER_SIZE = 256;
-        int16_t txBuffer[TX_BUFFER_SIZE];
+        int32_t txBuffer[TX_BUFFER_SIZE];
         float phase = 0.0f;
 
         static constexpr float AMPLITUDE = 2000.f;

@@ -19,8 +19,10 @@ void AudioTransmitter::playTone(float frequency, int duration) { //duration in m
 
     while (samplesWritten < totalSamples) {
 
-        for (int i = 0; i < TX_BUFFER_SIZE; i++) {
-            txBuffer[i] = (int16_t)(AMPLITUDE * sinf(phase));
+        int samplesToWrite = min(TX_BUFFER_SIZE, totalSamples - samplesWritten);
+
+        for (int i = 0; i < samplesToWrite; i++) {
+            txBuffer[i] = (int32_t)(AMPLITUDE * 65536.0 * sinf(phase));
             phase += phaseIncrement;
 
             if (phase >= 2 * PI) {
@@ -29,19 +31,18 @@ void AudioTransmitter::playTone(float frequency, int duration) { //duration in m
         }
 
         size_t bytesWritten = 0;
-
-        // FIX: THIS IS BLOCKING
-        i2s_write(port, txBuffer, sizeof(txBuffer), &bytesWritten,
+        i2s_write(port, txBuffer, samplesToWrite * sizeof(int32_t), &bytesWritten,
                     portMAX_DELAY
         );
 
-        samplesWritten += bytesWritten / sizeof(int16_t);
+        samplesWritten += bytesWritten / sizeof(int32_t);
     }
 
 }
 
 void AudioTransmitter::sendBit(uint8_t bit) {
    const float frequency = bit == 0 ? FREQ_0 : FREQ_1;
+   Serial.printf("BITLENGTH = %d\n", BITLENGTH);
    playTone(frequency, BITLENGTH);
 }
 
