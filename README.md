@@ -87,3 +87,9 @@ Once a complete packet has been received and successfully validated, the decoder
 
 ### Encoding and Sending
 
+## Debugging Tests
+
+### Ping Pong
+
+It is now possible to do a ping pong test. 2 Nodes are needed. Each one is given a unique Node ID and one Node has to start the Ping Pong process by calling sendPing() one time in setup. the listener callback can check for a foreign ID and then call sendPing()
+

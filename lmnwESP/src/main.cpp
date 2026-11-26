@@ -83,7 +83,7 @@ void onBitReceived(uint8_t bit) {
             Serial.printf("Payload: ");
             Serial.write(packet.payload, packet.payloadLength);
             Serial.printf("\n");
-            sendPing();
+            // sendPing();
         }
     }
 }
