@@ -302,28 +302,58 @@ void setup() {
 
     delay(1500);
 
+    transmitter.begin();
+
+    Serial.printf("Transmitter started!");
+
     xTaskCreate(listenerTask, "AudioListener", 4096, &listener, 1, nullptr);
 
-    Serial.printf("Task created!\n Waiting for packet...\n");
+    Serial.printf("Listener running!\n Waiting for packet...\n");
 
-    transmitter.playTone(440, 1000);
-    // delay(1000);
-    Serial.printf("C");
-    transmitter.playTone(440*6/5, 500);
-    Serial.printf("E");
-    transmitter.playTone(440 * 1.5, 500);
     // delay(500);
 
-    // Packet packet = {{'h', 'e', 'l', 'l', 'o'}, 5};
-    // uint8_t bits[MAX_PACKET_BITS];
-    // size_t bitCount = 0;
+    Packet packet;
+    memcpy(packet.payload, "hello", 5);
+    packet.payloadLength = 5;
+    uint8_t bits[MAX_PACKET_BITS];
+    size_t bitCount = 0;
 
-    // bool success = PacketEncoder::encodePacket(packet, bits, MAX_PACKET_BITS, bitCount);
+    PacketEncoder::encodePacket(packet, bits, MAX_PACKET_BITS, bitCount);
+    if(transmitter.sendBits(bits, bitCount)){
 
-    // if (success) {
+    Serial.println("Packet queued");
 
-    //     transmitter.sendBits(bits, bitCount);
-    // }
+    } else {
+
+        Serial.println("TX Queue full or invalid packet!");
+    }
+
+
+
+    memcpy(packet.payload, "world", 6);
+    packet.payloadLength = 6;
+
+    PacketEncoder::encodePacket(packet, bits, MAX_PACKET_BITS, bitCount);
+    if(transmitter.sendBits(bits, bitCount)){
+
+    Serial.println("Packet queued");
+
+    } else {
+
+        Serial.println("TX Queue full or invalid packet!");
+    }
+    memcpy(packet.payload, "hello", 5);
+    packet.payloadLength = 5;
+
+    PacketEncoder::encodePacket(packet, bits, MAX_PACKET_BITS, bitCount);
+    if(transmitter.sendBits(bits, bitCount)){
+
+    Serial.println("Packet queued");
+
+    } else {
+
+        Serial.println("TX Queue full or invalid packet!");
+    }
 
 
     // transmitter.sendBits(PREAMBLE, PREAMBLE_LENGTH);

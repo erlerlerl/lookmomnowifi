@@ -1,3 +1,4 @@
+#include <Arduino.h>
 #include "AudioTransmitter.hpp"
 #include "Protocol.hpp"
 #include "driver/i2s.h"
@@ -44,8 +45,66 @@ void AudioTransmitter::sendBit(uint8_t bit) {
    playTone(frequency, BITLENGTH);
 }
 
-void AudioTransmitter::sendBits(const uint8_t *bits, size_t length) {
-    for (int i = 0; i < length; i++) {
-        sendBit(bits[i]);
+bool AudioTransmitter::sendBits(const uint8_t *bits, size_t length) {
+
+  if (bits == nullptr) {
+      Serial.println("TX ERROR: bits is nullptr!");
+      return false;
   }
+
+  if (length == 0) {
+      Serial.println("TX ERROR: length is 0");
+      return false;
+  }
+  if (length > MAX_PACKET_BITS) {
+      Serial.printf("TX ERROR: length %u > MAX_PACKET_BITS %u\n", (unsigned) length, (unsigned) MAX_PACKET_BITS);
+      return false;
+  }
+  if (txQueue == nullptr) {
+      Serial.println("TX ERROR: txQueue is nullptr - begin() missing?");
+      return false;
+  }
+
+  TxJob job{};
+
+  memcpy(job.bits, bits, length);
+  job.length = length;
+
+  return xQueueSend(txQueue, &job, 0) == pdTRUE;
+
+}
+
+void AudioTransmitter::begin() {
+
+    txQueue = xQueueCreate(2, sizeof(TxJob));
+
+    xTaskCreate(taskEntry, "AudioTX", 4096, this, 2, &txTaskHandle);
+
+}
+
+void AudioTransmitter::taskEntry(void *parameter) {
+    AudioTransmitter *self = static_cast<AudioTransmitter *>(parameter);
+
+    self->taskLoop();
+}
+
+void AudioTransmitter::taskLoop() {
+
+    TxJob job;
+
+    while (true) {
+
+      if (xQueueReceive(txQueue, &job, portMAX_DELAY) == pdTRUE) {
+          Serial.printf("TX START - %u bits\n", (unsigned) job.length);
+          uint32_t startTime = millis();
+        for (size_t i = 0; i < job.length; i++) {
+
+            sendBit(job.bits[i]);
+
+        }
+        Serial.printf("TX END - Duration: %lu ms\n", (unsigned long)(millis() - startTime));
+      }
+
+    }
+
 }
