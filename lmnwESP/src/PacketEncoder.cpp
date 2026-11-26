@@ -18,7 +18,7 @@ bool PacketEncoder::appendByte(uint8_t value, uint8_t *outputBits,
 }
 
 uint8_t PacketEncoder::calculateChecksum(const Packet &packet) {
-    uint8_t checksum = 0;
+    uint8_t checksum = packet.sourceID;
 
     for (size_t i = 0; i < packet.payloadLength; i++) {
         checksum ^= packet.payload[i];
@@ -59,7 +59,15 @@ bool PacketEncoder::encodePacket(const Packet &packet, uint8_t *outputBits,
         return false;
     }
 
-    // 4. PAYLOAD
+    // 4. SOURCE ID
+
+
+    if (!appendByte(packet.sourceID, outputBits, outputCapacity, pos)) {
+
+        return false;
+    }
+
+    // 5. PAYLOAD
 
     for (size_t i = 0; i < packet.payloadLength; i++) {
         if (!appendByte(packet.payload[i], outputBits, outputCapacity, pos)) {
@@ -67,7 +75,7 @@ bool PacketEncoder::encodePacket(const Packet &packet, uint8_t *outputBits,
       }
     }
 
-    // 5. CHECKSUM
+    // 6. CHECKSUM
 
     uint8_t checksum = calculateChecksum(packet);
 

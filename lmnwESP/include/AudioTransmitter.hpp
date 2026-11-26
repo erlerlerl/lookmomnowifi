@@ -22,7 +22,7 @@ class AudioTransmitter {
         int32_t txBuffer[TX_BUFFER_SIZE];
         float phase = 0.0f;
 
-        static constexpr float AMPLITUDE = 0.2f;
+        static constexpr float AMPLITUDE = 0.5f;
         i2s_port_t port;
 
         struct TxJob {

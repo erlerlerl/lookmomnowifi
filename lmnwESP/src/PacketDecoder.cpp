@@ -35,7 +35,7 @@ bool PacketDecoder::pushBitIntoByte(uint8_t bit, uint8_t &completedByte) {
 }
 
 uint8_t PacketDecoder::calculateChecksum(const Packet &packet) {
-    uint8_t checksum = 0;
+    uint8_t checksum = packet.sourceID;
 
     for (size_t i = 0; i < packet.payloadLength; i++) {
         checksum ^= packet.payload[i];
@@ -101,16 +101,27 @@ bool PacketDecoder::feedBit(uint8_t bit, Packet &decodedPacket) {
 
                 payloadPosition = 0;
 
-                if (currentPacket.payloadLength == 0) {
-                    Serial.println("Payload Length is 0. Proceeding with Checksum");
-                    state = State::READ_CHECKSUM;
-                } else {
+                Serial.println("Proceeding to read Source ID");
+                state = State::READ_SOURCE_ID;
 
-                    Serial.println("Proceeding to Read payload");
-                    state = State::READ_PAYLOAD;
-                }
             }
             break;
+
+        case State::READ_SOURCE_ID:
+          if (pushBitIntoByte(bit, completedByte)) {
+
+              currentPacket.sourceID = completedByte;
+
+              if (currentPacket.payloadLength == 0) {
+                    Serial.println("Payload Length is 0. Proceeding with Checksum");
+                  state = State::READ_CHECKSUM;
+              } else {
+
+                    Serial.println("Proceeding to read payload");
+                  state = State::READ_PAYLOAD;
+              }
+          }
+          break;
 
         case State::READ_PAYLOAD:
             if (pushBitIntoByte(bit, completedByte)) {
@@ -131,6 +142,7 @@ bool PacketDecoder::feedBit(uint8_t bit, Packet &decodedPacket) {
 
                 if (receivedChecksum == calculateChecksum(currentPacket)) {
                     decodedPacket = currentPacket;
+                    Serial.println("CHECKSUM correct! Packet set!");
 
                     reset();
                     return true;

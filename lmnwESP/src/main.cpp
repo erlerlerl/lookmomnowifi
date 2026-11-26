@@ -44,16 +44,47 @@ PacketDecoder decoder;
 
 constexpr uint8_t NODE_ID = 0x01;
 
+void sendPing() {
+
+
+    Packet packet;
+    packet.sourceID = NODE_ID;
+    memcpy(packet.payload, "PING", 4);
+    packet.payloadLength = 4;
+    uint8_t bits[MAX_PACKET_BITS];
+    size_t bitCount = 0;
+
+    PacketEncoder::encodePacket(packet, bits, MAX_PACKET_BITS, bitCount);
+    if(transmitter.sendBits(bits, bitCount)){
+
+    Serial.println("Packet queued");
+
+    } else {
+
+        Serial.println("TX Queue full or invalid packet!");
+    }
+
+}
+
 void onBitReceived(uint8_t bit) {
     Packet packet{};
 
     // Serial.printf("%Received Bit: %u\n", bit);
 
     if (decoder.feedBit(bit, packet)) {
-      Serial.printf("Packet received successfully!\n");
-        Serial.printf(": ");
-        Serial.write(packet.payload, packet.payloadLength);
-        Serial.printf("\n");
+
+
+        if (packet.sourceID == NODE_ID) {
+
+            Serial.printf("Source ID equals Node ID. Ignoring Packet\n");
+        } else {
+
+            Serial.printf("Packet received successfully! Source: %u\n", packet.sourceID);
+            Serial.printf("Payload: ");
+            Serial.write(packet.payload, packet.payloadLength);
+            Serial.printf("\n");
+            sendPing();
+        }
     }
 }
 
@@ -108,6 +139,7 @@ void setupI2S() {
 }
 
 
+
 void setup() {
     Serial.begin(115200);
     delay(500);
@@ -126,57 +158,10 @@ void setup() {
 
     // delay(500);
 
-    Packet packet;
-    memcpy(packet.payload, "hello", 5);
-    packet.payloadLength = 5;
-    uint8_t bits[MAX_PACKET_BITS];
-    size_t bitCount = 0;
+    sendPing();
 
-    PacketEncoder::encodePacket(packet, bits, MAX_PACKET_BITS, bitCount);
-    if(transmitter.sendBits(bits, bitCount)){
-
-    Serial.println("Packet queued");
-
-    } else {
-
-        Serial.println("TX Queue full or invalid packet!");
-    }
-
-
-
-    memcpy(packet.payload, "world", 6);
-    packet.payloadLength = 6;
-
-    PacketEncoder::encodePacket(packet, bits, MAX_PACKET_BITS, bitCount);
-    if(transmitter.sendBits(bits, bitCount)){
-
-    Serial.println("Packet queued");
-
-    } else {
-
-        Serial.println("TX Queue full or invalid packet!");
-    }
-    memcpy(packet.payload, "hello", 5);
-    packet.payloadLength = 5;
-
-    PacketEncoder::encodePacket(packet, bits, MAX_PACKET_BITS, bitCount);
-    if(transmitter.sendBits(bits, bitCount)){
-
-    Serial.println("Packet queued");
-
-    } else {
-
-        Serial.println("TX Queue full or invalid packet!");
-    }
-
-
-    // transmitter.sendBits(PREAMBLE, PREAMBLE_LENGTH);
-    // transmitter.sendBits(SYNC, SYNC_LENGTH);
 }
 
 void loop() {
-  // transmitter.sendBits(PREAMBLE, PREAMBLE_LENGTH);
-  // transmitter.sendBits(SYNC, SYNC_LENGTH);
-
 
 }

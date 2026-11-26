@@ -20,6 +20,7 @@ class PacketDecoder {
         WAIT_PREAMBLE,
         WAIT_SYNC,
         READ_LENGTH,
+        READ_SOURCE_ID,
         READ_PAYLOAD,
         READ_CHECKSUM
   };
