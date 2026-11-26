@@ -87,36 +87,3 @@ Once a complete packet has been received and successfully validated, the decoder
 
 ### Encoding and Sending
 
-## TODO
-
-- [x] Get acoustic transmission working
-- [x] Build test node
-- [ ] Buy ESP32 S3 Mini from BerryBase
-- [ ] Design PCB
-
-- [ ] Build Nodes
-- [ ] Combine Decoding and Encoding into single ESP32 code
-- [ ] Make Sine-Wavetables for data encoding
-- [ ] Write autocalibration for rms / filter threshholds 
-- [x] Refactor Packet decoding for virtual packets
-- [ ] Write audio sender 
-- [ ] Implement simple scheduling
-
-## Notes
-
-Really slow network?
-Playing Sync together
-Tonal Curves encoded in languages like chinese
-
-Shape of freq curve as encoding
-
-give nodes moods
-
-two clients compose a message
-    create a beating and beating freq is detected
-    
-ambiguity of messages
-
-ternary logic computers
-https://github.com/bgola/supercollider-interserver-bus
-

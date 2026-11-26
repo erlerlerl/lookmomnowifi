@@ -3,3 +3,4 @@
 *.log
 tmp/
 .pio/
+README.local.md
