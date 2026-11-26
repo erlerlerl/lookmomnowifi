@@ -22,7 +22,7 @@ void AudioTransmitter::playTone(float frequency, int duration) { //duration in m
         int samplesToWrite = min(TX_BUFFER_SIZE, totalSamples - samplesWritten);
 
         for (int i = 0; i < samplesToWrite; i++) {
-            txBuffer[i] = (int32_t)(AMPLITUDE * 65536.0 * sinf(phase));
+            txBuffer[i] = (int32_t)(AMPLITUDE * INT32_MAX * sinf(phase));
             phase += phaseIncrement;
 
             if (phase >= 2 * PI) {
