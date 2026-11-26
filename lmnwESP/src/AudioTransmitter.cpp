@@ -42,7 +42,6 @@ void AudioTransmitter::playTone(float frequency, int duration) { //duration in m
 
 void AudioTransmitter::sendBit(uint8_t bit) {
    const float frequency = bit == 0 ? FREQ_0 : FREQ_1;
-   Serial.printf("BITLENGTH = %d\n", BITLENGTH);
    playTone(frequency, BITLENGTH);
 }
 
