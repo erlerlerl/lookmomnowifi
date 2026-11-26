@@ -39,6 +39,11 @@ int receivedBitCount = 0;
 AudioTransmitter transmitter(I2S_PORT);
 PacketDecoder decoder;
 
+
+// Network stuff!
+
+constexpr uint8_t NODE_ID = 0x01;
+
 void onBitReceived(uint8_t bit) {
     Packet packet{};
 

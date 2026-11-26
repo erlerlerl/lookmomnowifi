@@ -41,9 +41,9 @@ The scheduling is inspired by a [TDM (Time-Division Multiplexing) network](https
 Every message follows this structure:
 
 
-| Bit 0 – 15 | Bit 16 – 23 | Bit 24 – 31    | 32 – *X* | *X + 1* – end |
-|------------|-------------|----------------|----------|---------------|
-| Preambel   | Sync        | Payload Length | Payload  | Checksum      |
+| Bit 0 – 15 | Bit 16 – 23 | Bit 24 – 31    | 32 - 40   | 41 – *X* | *X + 1* – end |
+|------------|-------------|----------------|-----------|----------|---------------|
+| Preambel   | Sync        | Payload Length | Source ID | Payload  | Checksum      |
 
 After the payload the message is concluded with a checksum for obvious reasons.
 
