@@ -55,6 +55,18 @@ After the payload the message is concluded with a checksum for obvious reasons.
 
 The individual nodes of the network will be build from an esp32 MCU with a MAX98357A I2S audio amplifier connected to a small speaker, as well as a INMP441 I2S encoding microphone.
 
+### Prototype I
+
+Prototype I is based on the ESP32 Wroom Dev Board (30 pins), INMP441 and MAX98357A mounted on a Protoboard. Power must be provided via USB to the ESP. The color coding and pin distribution for I2S communication is the following:
+
+| I2S Pin Variable | ESP32 Pin | Periphery Destination | Cable Color |
+|------------------|-----------|-----------------------|-------------|
+| I2S_BCLK         | D26       | BCLK / SCK            | Blue        |
+| I2S_WS           | D25       | WS / LRS              | Green       |
+| I2S_DIN          | D33       | SD (Mic)              | Yellow      |
+| I2S_DOUT         | D32       | DIN (Amp)             | Orange      |
+
+
 ## ESP Code
 
 Each node is based on an `AudioListener`, `AudioTransmitter`, `PacketDecoder` and `PacketEncoder`. 
@@ -79,6 +91,9 @@ Once a complete packet has been received and successfully validated, the decoder
 
 - [x] Get acoustic transmission working
 - [x] Build test node
+- [ ] Buy ESP32 S3 Mini from BerryBase
+- [ ] Design PCB
+
 - [ ] Build Nodes
 - [ ] Combine Decoding and Encoding into single ESP32 code
 - [ ] Make Sine-Wavetables for data encoding

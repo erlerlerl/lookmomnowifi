@@ -3,6 +3,7 @@
 
 #include "Protocol.hpp"
 #include "PacketDecoder.hpp"
+#include "PacketEncoder.hpp"
 #include "AudioTransmitter.hpp"
 #include "AudioListener.hpp"
 
@@ -11,7 +12,7 @@
 constexpr int I2S_BCLK = 26;
 constexpr int I2S_WS = 25;
 constexpr int I2S_DIN = 33;
-constexpr int I2S_DOUT = 22;
+constexpr int I2S_DOUT = 32; //change to 32 for protoboard prototype I, 22 for Breadboard
 
 // General Setup
 
@@ -305,8 +306,28 @@ void setup() {
 
     Serial.printf("Task created!\n Waiting for packet...\n");
 
-    transmitter.sendBits(PREAMBLE, PREAMBLE_LENGTH);
-    transmitter.sendBits(SYNC, SYNC_LENGTH);
+    transmitter.playTone(440, 1000);
+    // delay(1000);
+    Serial.printf("C");
+    transmitter.playTone(440*6/5, 500);
+    Serial.printf("E");
+    transmitter.playTone(440 * 1.5, 500);
+    // delay(500);
+
+    // Packet packet = {{'h', 'e', 'l', 'l', 'o'}, 5};
+    // uint8_t bits[MAX_PACKET_BITS];
+    // size_t bitCount = 0;
+
+    // bool success = PacketEncoder::encodePacket(packet, bits, MAX_PACKET_BITS, bitCount);
+
+    // if (success) {
+
+    //     transmitter.sendBits(bits, bitCount);
+    // }
+
+
+    // transmitter.sendBits(PREAMBLE, PREAMBLE_LENGTH);
+    // transmitter.sendBits(SYNC, SYNC_LENGTH);
 }
 
 void loop() {

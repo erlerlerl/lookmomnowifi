@@ -5,6 +5,7 @@
 
 AudioTransmitter::AudioTransmitter(i2s_port_t port) : port(port) {}
 
+
 void AudioTransmitter::playTone(float frequency, int duration) { //duration in ms
     // const float amplitude = 10000.f;
     static float phase = 0.0f;
@@ -28,6 +29,7 @@ void AudioTransmitter::playTone(float frequency, int duration) { //duration in m
 
         size_t bytesWritten = 0;
 
+        // FIX: THIS IS BLOCKING
         i2s_write(port, txBuffer, sizeof(txBuffer), &bytesWritten,
                     portMAX_DELAY
         );
