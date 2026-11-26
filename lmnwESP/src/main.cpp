@@ -36,11 +36,8 @@ constexpr int MAX_RECEIVED_BITS = 4096;
 int receivedBits[MAX_RECEIVED_BITS];
 int receivedBitCount = 0;
 
-
-
 AudioTransmitter transmitter(I2S_PORT);
 PacketDecoder decoder;
-
 
 void onBitReceived(uint8_t bit) {
     Packet packet{};
