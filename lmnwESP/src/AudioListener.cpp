@@ -24,6 +24,15 @@ void AudioListener::listen() {
             continue;
         }
 
+        // some commented out logic to check whether listening task is working
+        // static uint32_t readCounter = 0;
+
+        // readCounter++;
+
+        // if (readCounter % 100 == 0) {
+        //     Serial.println("RX running");
+        // }
+
         const size_t samplesRead = bytesRead / sizeof(int32_t);
 
         for (size_t i = 0; i < samplesRead; i++) {
